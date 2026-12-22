@@ -72,11 +72,11 @@ targets:
         com.apple.security.app-sandbox: true
         # PHASE 2 (EventKit): com.apple.security.personal-information.calendars: true
 
-  # Compiles Shared directly, so the date logic is tested without launching the app.
+  # Compiles the logic directly, so the date logic is tested without launching the app.
   ThreeMonthCalendarTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests, Shared]
+    sources: [Tests, Shared, App/CalendarNavigator.swift, App/SwipeTracker.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mu5tafacool.ThreeMonthCalendar.Tests

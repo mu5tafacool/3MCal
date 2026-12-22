@@ -72,6 +72,22 @@ final class CalendarGridEngineTests: XCTestCase {
         XCTAssertEqual(months.map(\.month), [12, 1, 2])
     }
 
+    func testYearContainsShownMonth() {
+        let calendar = makeCalendar()
+        let engine = CalendarGridEngine(calendar: calendar)
+        let today = date(2026, 12, 22, in: calendar)
+
+        let thisYear = engine.year(offset: 0, today: today)
+        XCTAssertEqual(thisYear.firstOffset, -11)
+        XCTAssertEqual(thisYear.months.map(\.month), Array(1...12))
+        XCTAssertEqual(Set(thisYear.months.map(\.year)), [2026])
+
+        let nextYear = engine.year(offset: 3, today: today)
+        XCTAssertEqual(nextYear.firstOffset, 1)
+        XCTAssertEqual(Set(nextYear.months.map(\.year)), [2027])
+        XCTAssertFalse(nextYear.months.contains(where: \.isCurrent))
+    }
+
     // MARK: Grid shape
 
     func testLeadingEmptyCells() {

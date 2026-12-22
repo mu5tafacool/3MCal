@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The main window: one large month, like the month view in Apple Calendar.
+/// The main window: one large month or a whole year, like Apple Calendar.
 struct CalendarView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsWidgetInfo = false
@@ -10,22 +10,42 @@ struct CalendarView: View {
 
     var body: some View {
         let month = engine.month(offset: navigator.offset, today: navigator.today)
+        let isYear = navigator.mode == .year
 
         VStack(alignment: .leading, spacing: 0) {
-            Text(month.referenceDate, format: .dateTime.month(.wide).year())
+            Text(month.referenceDate, format: isYear ? .dateTime.year() : .dateTime.month(.wide).year())
                 .font(.largeTitle.bold())
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .accessibilityAddTraits(.isHeader)
-            LargeMonthView(month: month, engine: engine)
+            ZStack {
+                if isYear {
+                    YearView(navigator: navigator, engine: engine)
+                } else {
+                    LargeMonthView(month: month, engine: engine)
+                }
+            }
+            // A new identity for each page makes one page fade into the next.
+            .id(isYear ? "\(month.year)" : "\(month.year)-\(month.month)")
+            .transition(.opacity)
         }
-        .frame(minWidth: 560, minHeight: 460)
+        .animation(.easeInOut(duration: 0.15), value: navigator.offset)
+        .animation(.easeInOut(duration: 0.15), value: navigator.mode)
+        .frame(minWidth: 620, minHeight: 500)
         .background(Color(nsColor: .textBackgroundColor))
+        .onTrackpadSwipe { navigator.move(by: $0) }
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("View", selection: Bindable(navigator).mode) {
+                    Text("Month").tag(CalendarMode.month)
+                    Text("Year").tag(CalendarMode.year)
+                }
+                .pickerStyle(.segmented)
+            }
             ToolbarItemGroup(placement: .primaryAction) {
-                Button("Previous Month", systemImage: "chevron.left") { navigator.move(by: -1) }
+                Button("Previous", systemImage: "chevron.left") { navigator.move(by: -1) }
                 Button("Today") { navigator.goToToday() }
-                Button("Next Month", systemImage: "chevron.right") { navigator.move(by: 1) }
+                Button("Next", systemImage: "chevron.right") { navigator.move(by: 1) }
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -39,6 +59,37 @@ struct CalendarView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             navigator.refreshToday()
         }
+    }
+}
+
+/// Twelve small months. A click on one opens it.
+private struct YearView: View {
+    let navigator: CalendarNavigator
+    let engine: CalendarGridEngine
+
+    var body: some View {
+        let year = engine.year(offset: navigator.offset, today: navigator.today)
+
+        Grid(horizontalSpacing: 26, verticalSpacing: 14) {
+            ForEach(0..<3, id: \.self) { row in
+                GridRow {
+                    ForEach(0..<4, id: \.self) { column in
+                        let index = row * 4 + column
+                        if index < year.months.count {
+                            Button {
+                                navigator.showMonth(offset: year.firstOffset + index)
+                            } label: {
+                                MonthView(month: year.months[index], weekdaySymbols: engine.weekdaySymbols, style: .year)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(year.months[index].referenceDate, format: .dateTime.month(.wide).year()))
+                        }
+                    }
+                }
+            }
+        }
+        .padding([.horizontal, .bottom], 16)
     }
 }
 

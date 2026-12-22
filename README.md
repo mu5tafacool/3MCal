@@ -7,7 +7,7 @@ A macOS desktop widget that shows three months side by side.
 - Two sizes: **3MCal** (as wide as two small widgets) and **3MCal Large**
 - Previous, current and next month, or the current month and the next two
 - Week starts on Monday, Sunday, or the system setting
-- Click the widget to open a full month calendar
+- Click the widget to open a full calendar with month and year views; swipe with two fingers to move
 - Follows the system language (English and Turkish), Light and Dark mode
 - No tracking and no network access
 

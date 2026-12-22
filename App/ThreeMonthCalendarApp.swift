@@ -12,11 +12,17 @@ struct ThreeMonthCalendarApp: App {
         .defaultSize(width: 860, height: 680)
         .commands {
             CommandGroup(after: .toolbar) {
+                // The same shortcuts as in Apple Calendar.
+                Button("By Month") { calendar.mode = .month }
+                    .keyboardShortcut("3")
+                Button("By Year") { calendar.mode = .year }
+                    .keyboardShortcut("4")
+                Divider()
                 Button("Go to Today") { calendar.goToToday() }
                     .keyboardShortcut("t")
-                Button("Next Month") { calendar.move(by: 1) }
+                Button("Next") { calendar.move(by: 1) }
                     .keyboardShortcut(.rightArrow)
-                Button("Previous Month") { calendar.move(by: -1) }
+                Button("Previous") { calendar.move(by: -1) }
                     .keyboardShortcut(.leftArrow)
                 Divider()
             }

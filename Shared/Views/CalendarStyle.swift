@@ -17,6 +17,12 @@ struct CalendarStyle {
         dotSize: 2, maxDots: 1, monthSpacing: 14, padding: 10
     )
 
+    /// One of twelve months in the app's year view.
+    static let year = CalendarStyle(
+        titleSize: 13, weekdaySize: 9, daySize: 10.5, badgeSize: 16.5,
+        dotSize: 2, maxDots: 1, monthSpacing: 0, padding: 0
+    )
+
     /// Extra large widget.
     static let spacious = CalendarStyle(
         titleSize: 17, weekdaySize: 14, daySize: 16, badgeSize: 27,

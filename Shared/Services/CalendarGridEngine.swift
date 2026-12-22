@@ -43,6 +43,15 @@ struct CalendarGridEngine: Sendable {
         layout.offsets.map { month(offset: $0, today: today, events: events) }
     }
 
+    /// All months of the year that contains the month at `offset`. `firstOffset` belongs to the
+    /// first of them.
+    func year(offset: Int, today: Date) -> (firstOffset: Int, months: [CalendarMonth]) {
+        let shown = monthStart(offset: offset, today: today)
+        let firstOffset = offset - (calendar.component(.month, from: shown) - 1)
+        let count = calendar.range(of: .month, in: .year, for: shown)?.count ?? 12
+        return (firstOffset, (0..<count).map { month(offset: firstOffset + $0, today: today) })
+    }
+
     /// First moment of the first month to first moment after the last one.
     func interval(layout: MonthLayout, today: Date) -> DateInterval {
         let start = monthStart(offset: layout.offsets.first ?? 0, today: today)

@@ -16,7 +16,7 @@ struct ThreeMonthCalendarView: View {
     }
 }
 
-private struct MonthView: View {
+struct MonthView: View {
     let month: CalendarMonth
     let weekdaySymbols: [String]
     let style: CalendarStyle
