@@ -4,6 +4,7 @@ import WidgetKit
 /// How to add the widget, and whether it is already on this Mac.
 struct WidgetInfoView: View {
     @Environment(\.scenePhase) private var scenePhase
+    /// `nil` until macOS answers, or when it cannot.
     @State private var widgetCount: Int?
 
     private let engine = CalendarGridEngine()
@@ -33,7 +34,7 @@ struct WidgetInfoView: View {
 
             Toggle(isOn: .constant(false)) {
                 Text("Apple Calendar events")
-                Text("Coming in Phase 2")
+                Text("Coming soon")
             }
             .toggleStyle(.switch)
             .disabled(true)
@@ -45,12 +46,15 @@ struct WidgetInfoView: View {
 
     @ViewBuilder
     private var status: some View {
-        if let widgetCount, widgetCount > 0 {
-            Label("The widget is on your Mac.", systemImage: "checkmark.circle.fill")
-                .font(.headline)
-        } else {
-            Label("The widget is not added yet.", systemImage: "plus.circle")
-                .font(.headline)
+        if let widgetCount {
+            Group {
+                if widgetCount > 0 {
+                    Label("The widget is on your Mac.", systemImage: "checkmark.circle.fill")
+                } else {
+                    Label("The widget is not added yet.", systemImage: "plus.circle")
+                }
+            }
+            .font(.headline)
         }
     }
 

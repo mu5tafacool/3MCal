@@ -13,7 +13,7 @@ struct ThreeMonthCalendarWidgetBundle: WidgetBundle {
 /// only the name can tell them apart.
 struct ThreeMonthCalendarWidget: Widget {
     var body: some WidgetConfiguration {
-        calendarConfiguration(kind: "ThreeMonthCalendarWidget", style: .compact)
+        calendarConfiguration(kind: "ThreeMonthCalendarWidget", isLarge: false)
             .configurationDisplayName("3MCal")
             .description("Three months side by side.")
             .supportedFamilies([.systemMedium])
@@ -22,7 +22,7 @@ struct ThreeMonthCalendarWidget: Widget {
 
 struct ThreeMonthCalendarLargeWidget: Widget {
     var body: some WidgetConfiguration {
-        calendarConfiguration(kind: "ThreeMonthCalendarLargeWidget", style: .spacious)
+        calendarConfiguration(kind: "ThreeMonthCalendarLargeWidget", isLarge: true)
             .configurationDisplayName("3MCal Large")
             .description("Three months in large size.")
             .supportedFamilies([.systemExtraLarge])
@@ -30,7 +30,7 @@ struct ThreeMonthCalendarLargeWidget: Widget {
 }
 
 @MainActor
-private func calendarConfiguration(kind: String, style: CalendarStyle) -> some WidgetConfiguration {
+private func calendarConfiguration(kind: String, isLarge: Bool) -> some WidgetConfiguration {
     AppIntentConfiguration(
         kind: kind,
         intent: CalendarConfigurationIntent.self,
@@ -38,8 +38,9 @@ private func calendarConfiguration(kind: String, style: CalendarStyle) -> some W
     ) { entry in
         ThreeMonthCalendarView(
             months: entry.months,
-            weekdaySymbols: entry.weekdaySymbols,
-            style: style
+            weekdaySymbols: isLarge ? entry.shortWeekdaySymbols : entry.weekdaySymbols,
+            style: isLarge ? .spacious : .compact,
+            linksMonths: true
         )
         .containerBackground(.fill.tertiary, for: .widget)
     }

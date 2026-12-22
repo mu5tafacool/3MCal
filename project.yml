@@ -40,6 +40,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mu5tafacool.ThreeMonthCalendar
+            CFBundleURLSchemes: [threemonthcalendar]
         # PHASE 2 (EventKit): add NSCalendarsFullAccessUsageDescription here.
     entitlements:
       path: App/ThreeMonthCalendar.entitlements

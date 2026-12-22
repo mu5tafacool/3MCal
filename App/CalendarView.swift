@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// The main window: one large month or a whole year, like Apple Calendar.
@@ -6,14 +7,15 @@ struct CalendarView: View {
     @State private var showsWidgetInfo = false
 
     let navigator: CalendarNavigator
-    private let engine = CalendarGridEngine(weekStart: .system)
 
     var body: some View {
+        // Created here, so a changed language, time zone or first weekday shows up on refresh.
+        let engine = CalendarGridEngine()
         let month = engine.month(offset: navigator.offset, today: navigator.today)
         let isYear = navigator.mode == .year
 
         VStack(alignment: .leading, spacing: 0) {
-            Text(month.referenceDate, format: isYear ? .dateTime.year() : .dateTime.month(.wide).year())
+            Text(month.referenceDate, format: isYear ? engine.dateStyle.year() : engine.dateStyle.month(.wide).year())
                 .font(.largeTitle.bold())
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -47,20 +49,33 @@ struct CalendarView: View {
                 Button("Today") { navigator.goToToday() }
                 Button("Next", systemImage: "chevron.right") { navigator.move(by: 1) }
             }
+            // Xcode 16 does not know ToolbarSpacer.
+            #if compiler(>=6.2)
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
+            #endif
             ToolbarItem(placement: .primaryAction) {
                 Button("Widget", systemImage: "info.circle") { showsWidgetInfo = true }
                     .popover(isPresented: $showsWidgetInfo, arrowEdge: .bottom) { WidgetInfoView() }
             }
         }
         .onChange(of: scenePhase) { navigator.refreshToday() }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+        .onReceive(systemChanges) { _ in navigator.refreshToday() }
+        .onOpenURL { url in
+            guard let target = AppLink.parseMonth(url) else { return }
             navigator.refreshToday()
+            navigator.showMonth(offset: CalendarGridEngine().offset(year: target.year, month: target.month, today: navigator.today))
         }
     }
 }
+
+/// A new day (also after sleep), another time zone, or other language and region settings.
+@MainActor
+private let systemChanges = Publishers.MergeMany(
+    [.NSCalendarDayChanged, .NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification]
+        .map { NotificationCenter.default.publisher(for: $0) }
+).receive(on: RunLoop.main)
 
 /// Twelve small months. A click on one opens it.
 private struct YearView: View {
@@ -83,7 +98,7 @@ private struct YearView: View {
                                     .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(Text(year.months[index].referenceDate, format: .dateTime.month(.wide).year()))
+                            .accessibilityLabel(Text(year.months[index].referenceDate, format: engine.dateStyle.month(.wide).year()))
                         }
                     }
                 }
@@ -117,7 +132,7 @@ private struct LargeMonthView: View {
                         if column > 0 { Divider() }
                         LargeDayCell(date: engine.date(ofCell: week * 7 + column, in: month),
                                      day: month.days[week * 7 + column],
-                                     isWeekend: engine.isWeekend(column: column, in: month))
+                                     engine: engine)
                     }
                 }
             }
@@ -129,7 +144,9 @@ private struct LargeDayCell: View {
     let date: Date
     /// `nil` for the days of the previous and next month that fill the grid.
     let day: CalendarDay?
-    let isWeekend: Bool
+    let engine: CalendarGridEngine
+
+    private var isWeekend: Bool { engine.calendar.isDateInWeekend(date) }
 
     var body: some View {
         // The clear color sets the size, so every column is equally wide.
@@ -151,13 +168,13 @@ private struct LargeDayCell: View {
                 .padding(5)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide).year()))
-            .accessibilityAddTraits(day?.isToday == true ? .isSelected : [])
+            .accessibilityLabel(Text(date, format: engine.dateStyle.weekday(.wide).day().month(.wide).year()))
+            .accessibilityValue(day?.isToday == true ? Text("Today") : Text(verbatim: ""))
     }
 
     private var number: some View {
         let isToday = day?.isToday == true
-        return Text(date, format: .dateTime.day())
+        return Text(date, format: engine.dateStyle.day())
             .font(.title3.weight(isToday ? .semibold : .regular))
             .monospacedDigit()
             .foregroundStyle(isToday ? AnyShapeStyle(.white)

@@ -4,6 +4,7 @@ struct CalendarEntry: TimelineEntry {
     let date: Date
     let months: [CalendarMonth]
     let weekdaySymbols: [String]
+    let shortWeekdaySymbols: [String]
 }
 
 struct CalendarTimelineProvider: AppIntentTimelineProvider {
@@ -45,7 +46,8 @@ struct CalendarTimelineProvider: AppIntentTimelineProvider {
         CalendarEntry(
             date: date,
             months: engine.months(layout: layout, today: date, events: events),
-            weekdaySymbols: engine.weekdaySymbols
+            weekdaySymbols: engine.weekdaySymbols,
+            shortWeekdaySymbols: engine.shortWeekdaySymbols
         )
     }
 }

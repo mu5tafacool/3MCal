@@ -26,18 +26,25 @@ if [[ "${1:-}" != "--build-only" && -d "$OLD_APP" ]]; then
 fi
 
 run_xcodebuild() {
-  xcodebuild -quiet -project "$NAME.xcodeproj" -scheme "$NAME" \
+  xcodebuild -project "$NAME.xcodeproj" -scheme "$NAME" \
     -destination "platform=macOS,arch=$(uname -m)" "$@"
+}
+
+show_errors() {
+  { grep -E "error:|errSec" "$2" | sort -u || true; echo "$1 failed. Full log: $2"; } >&2
 }
 
 # macOS hands Edit Widget choices only to widgets signed with a Team ID. A free Apple ID in
 # Xcode is enough to get one. Without it the app still works, with the default settings.
 signing=()
-if security find-identity -v -p codesigning | grep -q '"Apple Development'; then
-  team=$(security find-certificate -c "Apple Development" -p \
+# The first valid certificate, by fingerprint: there can be several, and expired ones too.
+identity=$(security find-identity -v -p codesigning | awk '/"Apple Development/ && !n++ {print $2}')
+if [[ -n "$identity" ]]; then
+  team=$(security find-certificate -a -c "Apple Development" -Z -p \
+    | awk -v id="$identity" '/^SHA-1 hash:/ {found = ($3 == id)} found' \
     | openssl x509 -noout -subject -nameopt multiline \
     | awk '/organizationalUnitName/ {print $NF}')
-  signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Apple Development" "DEVELOPMENT_TEAM=$team")
+  signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$identity" "DEVELOPMENT_TEAM=$team")
   echo "==> Signing with Apple Development certificate (team $team)"
 else
   echo "==> No Apple Development certificate: Edit Widget choices will not take effect"
@@ -45,26 +52,32 @@ fi
 
 # macOS asks for the widget names once per build number, and an old widget process that is still
 # running can answer with old names. So each build gets a new number, and the process is stopped.
-build_number=$(date +%Y.%-m%d.%-H%M)
-stop_old_widget() {
-  for pid in $(pgrep -f "/ThreeMonthCalendarWidget.appex/Contents/MacOS/" || true); do
-    kill "$pid" 2>/dev/null || true
+build_number="$(date +%Y.%-m%d).$((10#$(date +%H%M%S)))" # 10# drops leading zeros
+
+# Stops the processes whose command matches, and waits up to 5 seconds until they are gone.
+stop_processes() {
+  pkill -f "$1" || return 0
+  for _ in {1..50}; do
+    pgrep -f "$1" >/dev/null || return 0
+    sleep 0.1
   done
 }
+WIDGET_PROCESS="/ThreeMonthCalendarWidget.appex/Contents/MacOS/"
 
 echo "==> Generating project"
 xcodegen generate --quiet
 
-stop_old_widget
-# Separate build folders let the two run at the same time.
+stop_processes "$WIDGET_PROCESS"
+mkdir -p "$BUILD_DIR"
+# Separate build folders let the two run at the same time. Separate logs keep errors readable.
 echo "==> Running tests and building"
-run_xcodebuild -derivedDataPath "$BUILD_DIR/tests" test &
+run_xcodebuild -derivedDataPath "$BUILD_DIR/tests" test >"$BUILD_DIR/tests.log" 2>&1 &
 tests=$!
-run_xcodebuild -derivedDataPath "$BUILD_DIR/app" -configuration Release CURRENT_PROJECT_VERSION="$build_number" ${signing[@]+"${signing[@]}"} build &
+run_xcodebuild -derivedDataPath "$BUILD_DIR/app" -configuration Release CURRENT_PROJECT_VERSION="$build_number" ${signing[@]+"${signing[@]}"} build >"$BUILD_DIR/app.log" 2>&1 &
 build=$!
 failed=0
-wait "$tests" || { echo "Tests failed." >&2; failed=1; }
-wait "$build" || { echo "Build failed." >&2; failed=1; }
+wait "$tests" || { show_errors "Tests" "$BUILD_DIR/tests.log"; failed=1; }
+wait "$build" || { show_errors "Build" "$BUILD_DIR/app.log"; failed=1; }
 [[ $failed -eq 0 ]] || exit 1
 codesign --verify --deep --strict "$BUILT_APP"
 
@@ -75,11 +88,9 @@ fi
 
 echo "==> Installing to $INSTALLED_APP"
 # The app has nothing to save, so it can simply be stopped.
-for pid in $(pgrep -f "^$INSTALLED_APP/Contents/MacOS/" || true); do
-  kill "$pid" 2>/dev/null || true
-done
+stop_processes "^$INSTALLED_APP/Contents/MacOS/"
 rm -rf "$INSTALLED_APP"
-stop_old_widget
+stop_processes "$WIDGET_PROCESS"
 ditto "$BUILT_APP" "$INSTALLED_APP"
 
 # Forget the copy in the build folder. Otherwise the widget can show up twice.

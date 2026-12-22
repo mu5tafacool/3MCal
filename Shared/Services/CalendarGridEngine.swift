@@ -1,18 +1,24 @@
 import Foundation
 
 /// Pure date math: the same calendar and inputs always give the same grid.
+/// The grid is always Gregorian. Language, time zone and first weekday come from the given calendar.
 struct CalendarGridEngine: Sendable {
     let calendar: Calendar
 
-    init(calendar: Calendar = .current, weekStart: WeekStart = .monday) {
-        var calendar = calendar
-        if let firstWeekday = weekStart.firstWeekday {
-            calendar.firstWeekday = firstWeekday
-        }
+    init(calendar source: Calendar = .current, weekStart: WeekStart = .system) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = source.locale
+        calendar.timeZone = source.timeZone
+        calendar.firstWeekday = weekStart.firstWeekday ?? source.firstWeekday
         self.calendar = calendar
     }
 
     private var locale: Locale { calendar.locale ?? .current }
+
+    /// Formats dates with the same calendar as the grid.
+    var dateStyle: Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+    }
 
     /// One-letter weekday names, starting from the first day of the week.
     var weekdaySymbols: [String] { fromFirstWeekday(calendar.veryShortStandaloneWeekdaySymbols) }
@@ -28,11 +34,7 @@ struct CalendarGridEngine: Sendable {
     /// The date of any cell, also for the empty cells before and after the month.
     func date(ofCell index: Int, in month: CalendarMonth) -> Date {
         let leading = month.days.prefix { $0 == nil }.count
-        return calendar.date(byAdding: .day, value: index - leading, to: month.referenceDate) ?? month.referenceDate
-    }
-
-    func isWeekend(column: Int, in month: CalendarMonth) -> Bool {
-        calendar.isDateInWeekend(date(ofCell: column, in: month))
+        return day(index - leading, from: month.referenceDate)
     }
 
     func months(
@@ -71,13 +73,13 @@ struct CalendarGridEngine: Sendable {
 
         var days = [CalendarDay?](repeating: nil, count: CalendarMonth.cellCount)
         for index in 0..<dayCount {
-            guard let date = calendar.date(byAdding: .day, value: index, to: start) else { continue }
+            let date = day(index, from: start)
             days[leading + index] = CalendarDay(
                 date: date,
                 dayNumber: index + 1,
                 isToday: calendar.isDate(date, inSameDayAs: today),
                 isWeekend: calendar.isDateInWeekend(date),
-                events: events[calendar.startOfDay(for: date)] ?? []
+                events: events[date] ?? []
             )
         }
 
@@ -102,8 +104,19 @@ struct CalendarGridEngine: Sendable {
         return [now] + upcoming
     }
 
+    /// Months between the month of `today` and the given one.
+    func offset(year: Int, month: Int, today: Date) -> Int {
+        (year - calendar.component(.year, from: today)) * 12 + month - calendar.component(.month, from: today)
+    }
+
     private func monthStart(offset: Int, today: Date) -> Date {
         let current = calendar.dateInterval(of: .month, for: today)?.start ?? calendar.startOfDay(for: today)
-        return calendar.date(byAdding: .month, value: offset, to: current) ?? current
+        return calendar.startOfDay(for: calendar.date(byAdding: .month, value: offset, to: current) ?? current)
+    }
+
+    /// Start of the day, `count` days after `start`. Some places change the clock at midnight,
+    /// so a day can start at 01:00, and adding days alone would keep that hour.
+    private func day(_ count: Int, from start: Date) -> Date {
+        calendar.startOfDay(for: calendar.date(byAdding: .day, value: count, to: start) ?? start)
     }
 }

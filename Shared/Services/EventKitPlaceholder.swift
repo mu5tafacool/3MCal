@@ -12,4 +12,9 @@
 // 4. Widget/CalendarTimelineProvider.swift: replace NoOpEventProvider with it, and add a
 //    `showEvents` parameter to CalendarConfigurationIntent.
 //
+// 5. App: on EKEventStoreChanged, call WidgetCenter.shared.reloadAllTimelines(). The widget also
+//    needs a refresh every few hours, for changes made while the app is closed. Today it only
+//    refreshes at midnight.
+// 6. To show event titles in the month view, add a title to CalendarEventIndicator.
+//
 // Note: with local (ad-hoc) signing, macOS may ask for calendar access again after each rebuild.

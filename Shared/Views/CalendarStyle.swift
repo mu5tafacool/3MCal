@@ -25,7 +25,7 @@ struct CalendarStyle {
 
     /// Extra large widget.
     static let spacious = CalendarStyle(
-        titleSize: 17, weekdaySize: 14, daySize: 16, badgeSize: 27,
+        titleSize: 17, weekdaySize: 12, daySize: 16, badgeSize: 27,
         dotSize: 3.5, maxDots: 3, monthSpacing: 32, padding: 22
     )
 }

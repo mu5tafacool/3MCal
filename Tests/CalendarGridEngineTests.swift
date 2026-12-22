@@ -164,12 +164,50 @@ final class CalendarGridEngineTests: XCTestCase {
     func testEmptyCellsGetDatesFromNeighborMonths() {
         // 1 December 2026 is a Tuesday, so the grid runs from Monday 30 November to 10 January.
         let calendar = makeCalendar()
-        let engine = CalendarGridEngine(calendar: calendar)
+        let engine = CalendarGridEngine(calendar: calendar, weekStart: .monday)
         let december = engine.month(offset: 0, today: date(2026, 12, 22, in: calendar))
         XCTAssertEqual(engine.date(ofCell: 0, in: december), date(2026, 11, 30, 0, in: calendar))
         XCTAssertEqual(engine.date(ofCell: 1, in: december), december.days[1]?.date)
         XCTAssertEqual(engine.date(ofCell: 41, in: december), date(2027, 1, 10, 0, in: calendar))
-        XCTAssertEqual((0..<7).filter { engine.isWeekend(column: $0, in: december) }, [5, 6])
+    }
+
+    func testGridIsGregorianForOtherSystemCalendars() {
+        let today = date(2027, 2, 20, in: makeCalendar())
+        for identifier in [Calendar.Identifier.hebrew, .buddhist, .islamicUmmAlQura] {
+            var calendar = Calendar(identifier: identifier)
+            calendar.timeZone = TimeZone(identifier: "Europe/Istanbul")!
+            calendar.locale = Locale(identifier: "en_US")
+            let year = CalendarGridEngine(calendar: calendar).year(offset: 0, today: today)
+            XCTAssertEqual(year.months.map(\.month), Array(1...12))
+            XCTAssertEqual(year.months.first?.year, 2027)
+        }
+    }
+
+    func testDaysStartAtMidnightWhenClockChangesAtMidnight() {
+        // In Havana, 1 April 2012 started at 01:00.
+        let calendar = makeCalendar(zone: "America/Havana")
+        let engine = CalendarGridEngine(calendar: calendar)
+        for offset in -1...1 {
+            let days = engine.month(offset: offset, today: date(2012, 4, 15, in: calendar)).days.compactMap { $0 }
+            XCTAssertEqual(days.map(\.date), days.map { calendar.startOfDay(for: $0.date) })
+            XCTAssertEqual(days.map(\.dayNumber), days.map { calendar.component(.day, from: $0.date) })
+        }
+    }
+
+    // MARK: Links
+
+    func testMonthLinks() {
+        let link = AppLink.month(year: 2027, month: 1)
+        XCTAssertEqual(AppLink.parseMonth(link)?.year, 2027)
+        XCTAssertEqual(AppLink.parseMonth(link)?.month, 1)
+        for bad in ["threemonthcalendar://month/2027/13", "threemonthcalendar://month/2027", "https://month/2027/1"] {
+            XCTAssertNil(AppLink.parseMonth(URL(string: bad)!), bad)
+        }
+        let calendar = makeCalendar()
+        let engine = CalendarGridEngine(calendar: calendar)
+        let today = date(2026, 12, 22, in: calendar)
+        XCTAssertEqual(engine.offset(year: 2027, month: 1, today: today), 1)
+        XCTAssertEqual(engine.offset(year: 2026, month: 11, today: today), -1)
     }
 
     // MARK: Timeline

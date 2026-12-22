@@ -5,11 +5,22 @@ struct ThreeMonthCalendarView: View {
     let months: [CalendarMonth]
     let weekdaySymbols: [String]
     let style: CalendarStyle
+    /// In the widget, a click on a month opens it in the app.
+    var linksMonths = false
 
     var body: some View {
+        let currentYear = months.first(where: \.isCurrent)?.year
+
         HStack(spacing: style.monthSpacing) {
             ForEach(months) { month in
-                MonthView(month: month, weekdaySymbols: weekdaySymbols, style: style)
+                let view = MonthView(month: month, weekdaySymbols: weekdaySymbols, style: style,
+                                     showsYear: month.year != currentYear)
+                if linksMonths {
+                    Link(destination: AppLink.month(year: month.year, month: month.month)) { view }
+                        .buttonStyle(.plain)
+                } else {
+                    view
+                }
             }
         }
         .padding(style.padding)
@@ -20,10 +31,11 @@ struct MonthView: View {
     let month: CalendarMonth
     let weekdaySymbols: [String]
     let style: CalendarStyle
+    var showsYear = false
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(month.title)
+            Text(verbatim: showsYear ? "\(month.title) \(month.year)" : month.title)
                 .font(.system(size: style.titleSize, weight: .semibold))
                 .foregroundStyle(month.isCurrent ? AnyShapeStyle(Color.calendarHighlight) : AnyShapeStyle(.secondary))
                 .widgetAccentable(month.isCurrent)
@@ -73,7 +85,7 @@ private struct DayCell: View {
                 .overlay(alignment: .bottom) { dots(day) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).day().month(.wide)))
-                .accessibilityAddTraits(day.isToday ? .isSelected : [])
+                .accessibilityValue(day.isToday ? Text("Today") : Text(verbatim: ""))
         }
     }
 

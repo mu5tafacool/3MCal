@@ -9,7 +9,7 @@ struct CalendarConfigurationIntent: WidgetConfigurationIntent {
     @Parameter(title: "Months", default: .prevCurrentNext)
     var monthLayout: MonthLayout
 
-    @Parameter(title: "Week Starts On", default: .monday)
+    @Parameter(title: "Week Starts On", default: .system)
     var weekStart: WeekStart
 
     // PHASE 2 (EventKit): add `showEvents: Bool` here. It is left out for now because
