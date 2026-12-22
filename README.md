@@ -43,3 +43,7 @@ An app signed this way contains your Apple ID email, so do not share that build.
 `project.yml` defines the Xcode project. Run `xcodegen generate` to create it.
 
 Apple Calendar events are planned next. The view can already draw them; see `Shared/Services/EventKitPlaceholder.swift`.
+
+## License
+
+[MIT](LICENSE)
