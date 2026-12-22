@@ -1,0 +1,10 @@
+.DS_Store
+build/
+xcuserdata/
+
+# Created by XcodeGen from project.yml
+ThreeMonthCalendar.xcodeproj/
+App/Info.plist
+App/ThreeMonthCalendar.entitlements
+Widget/Info.plist
+Widget/ThreeMonthCalendarWidget.entitlements

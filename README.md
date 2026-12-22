@@ -1,0 +1,45 @@
+# 3MCal
+
+A macOS desktop widget that shows three months side by side.
+
+![3MCal widget](docs/preview.png)
+
+- Two sizes: **3MCal** (as wide as two small widgets) and **3MCal Large**
+- Previous, current and next month, or the current month and the next two
+- Week starts on Monday, Sunday, or the system setting
+- Click the widget to open a full month calendar
+- Follows the system language (English and Turkish), Light and Dark mode
+- No tracking and no network access
+
+## Install
+
+Needs macOS 14 or later, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+```bash
+scripts/install.sh
+```
+
+This runs the tests, builds the app and copies it to `/Applications`. Then right-click the desktop, choose **Edit Widgets** and search for **3MCal**.
+
+To remove it, run `scripts/uninstall.sh`.
+
+### Widget options need a free Apple certificate
+
+The widget works without an Apple account. But macOS passes the **Edit Widget** choices only to widgets signed with a Team ID, so without one the widget keeps its default settings.
+
+A free Apple ID is enough: in Xcode, open **Settings > Accounts**, add your Apple ID, then choose **Manage Certificates > + > Apple Development**. Run `scripts/install.sh` again and it uses the certificate.
+
+An app signed this way contains your Apple ID email, so do not share that build.
+
+## Code
+
+| Folder | Contents |
+|---|---|
+| `Shared` | Date math, models and the calendar view |
+| `Widget` | The widget and its options |
+| `App` | The small host app |
+| `Tests` | Tests for the date math |
+
+`project.yml` defines the Xcode project. Run `xcodegen generate` to create it.
+
+Apple Calendar events are planned next. The view can already draw them; see `Shared/Services/EventKitPlaceholder.swift`.

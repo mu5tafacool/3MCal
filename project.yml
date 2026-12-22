@@ -1,0 +1,95 @@
+name: ThreeMonthCalendar
+
+options:
+  bundleIdPrefix: com.mu5tafacool
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "5"
+    # "Sign to Run Locally": no Apple account needed, and the signature never expires.
+    # But it has no Team ID, and macOS then ignores the choices made in Edit Widget.
+    # scripts/install.sh uses a free "Apple Development" certificate instead when there is one.
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  ThreeMonthCalendar:
+    type: application
+    platform: macOS
+    sources: [App, Shared]
+    dependencies:
+      - target: ThreeMonthCalendarWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mu5tafacool.ThreeMonthCalendar
+        # The name people see. Swift module names cannot start with a digit, so that one differs.
+        PRODUCT_NAME: 3MCal
+        PRODUCT_MODULE_NAME: ThreeMonthCalendar
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 3MCal
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        # PHASE 2 (EventKit): add NSCalendarsFullAccessUsageDescription here.
+    entitlements:
+      path: App/ThreeMonthCalendar.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        # PHASE 2 (EventKit): com.apple.security.personal-information.calendars: true
+
+  ThreeMonthCalendarWidget:
+    type: app-extension
+    platform: macOS
+    sources: [Widget, Shared]
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: AppIntents.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mu5tafacool.ThreeMonthCalendar.Widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: 3MCal
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/ThreeMonthCalendarWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        # PHASE 2 (EventKit): com.apple.security.personal-information.calendars: true
+
+  # Compiles Shared directly, so the date logic is tested without launching the app.
+  ThreeMonthCalendarTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mu5tafacool.ThreeMonthCalendar.Tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  ThreeMonthCalendar:
+    build:
+      targets:
+        ThreeMonthCalendar: [run, profile, analyze, archive]
+        ThreeMonthCalendarTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [ThreeMonthCalendarTests]
