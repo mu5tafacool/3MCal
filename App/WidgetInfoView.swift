@@ -4,8 +4,9 @@ import WidgetKit
 /// How to add the widget, and whether it is already on this Mac.
 struct WidgetInfoView: View {
     @Environment(\.scenePhase) private var scenePhase
+    // Written without `@State`, which newer SDKs can only compile with the full Xcode.
     /// `nil` until macOS answers, or when it cannot.
-    @State private var widgetCount: Int?
+    private let widgetCount = State<Int?>(initialValue: nil)
 
     private let engine = CalendarGridEngine()
 
@@ -46,9 +47,9 @@ struct WidgetInfoView: View {
 
     @ViewBuilder
     private var status: some View {
-        if let widgetCount {
+        if let count = widgetCount.wrappedValue {
             Group {
-                if widgetCount > 0 {
+                if count > 0 {
                     Label("The widget is on your Mac.", systemImage: "checkmark.circle.fill")
                 } else {
                     Label("The widget is not added yet.", systemImage: "plus.circle")
@@ -59,7 +60,7 @@ struct WidgetInfoView: View {
     }
 
     private func refresh() async {
-        widgetCount = await withCheckedContinuation { continuation in
+        widgetCount.wrappedValue = await withCheckedContinuation { continuation in
             WidgetCenter.shared.getCurrentConfigurations { result in
                 continuation.resume(returning: (try? result.get())?.count)
             }

@@ -4,7 +4,8 @@ import SwiftUI
 /// The main window: one large month or a whole year, like Apple Calendar.
 struct CalendarView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var showsWidgetInfo = false
+    // Written without `@State`, which newer SDKs can only compile with the full Xcode.
+    private let showsWidgetInfo = State(initialValue: false)
 
     let navigator: CalendarNavigator
 
@@ -56,8 +57,8 @@ struct CalendarView: View {
             }
             #endif
             ToolbarItem(placement: .primaryAction) {
-                Button("Widget", systemImage: "info.circle") { showsWidgetInfo = true }
-                    .popover(isPresented: $showsWidgetInfo, arrowEdge: .bottom) { WidgetInfoView() }
+                Button("Widget", systemImage: "info.circle") { showsWidgetInfo.wrappedValue = true }
+                    .popover(isPresented: showsWidgetInfo.projectedValue, arrowEdge: .bottom) { WidgetInfoView() }
             }
         }
         .onChange(of: scenePhase) { navigator.refreshToday() }
